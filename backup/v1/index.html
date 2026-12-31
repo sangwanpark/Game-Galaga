@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>GALAXY BLASTER</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="game" width="480" height="640"></canvas>
+      <div id="overlay">
+        <h1 id="ovTitle">GALAXY<br>BLASTER</h1>
+        <p id="ovText">◀ ▶ : 이동 &nbsp; SPACE : 발사<br>모바일은 아래 버튼을 사용하세요</p>
+        <button id="startBtn" class="btn" type="button">START</button>
+      </div>
+    </div>
+
+    <div id="controls">
+      <button id="btnLeft" class="pad" type="button" aria-label="왼쪽 이동">◀</button>
+      <button id="btnFire" class="pad fire" type="button" aria-label="발사">FIRE</button>
+      <button id="btnRight" class="pad" type="button" aria-label="오른쪽 이동">▶</button>
+    </div>
+
+    <div id="util">
+      <button id="restartBtn" class="small" type="button">RESTART</button>
+      <button id="muteBtn" class="small" type="button">SOUND ON</button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
