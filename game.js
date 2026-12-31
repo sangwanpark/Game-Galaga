@@ -165,6 +165,13 @@
 
   try { hi = parseInt(localStorage.getItem('galaxyBlasterHi') || '0', 10) || 0; } catch (e) { hi = 0; }
 
+  // hi는 플레이 중에 score와 함께 올라가므로, 저장된 값(savedHi)과 비교해야 저장을 건너뛰지 않는다
+  let savedHi = hi;
+  function saveHi() {
+    if (hi <= savedHi) return;
+    try { localStorage.setItem('galaxyBlasterHi', String(hi)); savedHi = hi; } catch (e) { /* 저장이 막혀도 게임은 계속 */ }
+  }
+
   const stars = [];
   for (let i = 0; i < 70; i++) {
     stars.push({
@@ -180,6 +187,7 @@
 
   function startGame() {
     initAudio();
+    saveHi(); // 도중에 RESTART를 눌러도 직전 판의 최고 점수를 남긴다
     score = 0; lives = 3; level = 1;
     player = newPlayer();
     bullets = []; ebullets = []; enemies = []; particles = [];
@@ -193,10 +201,7 @@
 
   function endGame() {
     state = 'gameover';
-    if (score > hi) {
-      hi = score;
-      try { localStorage.setItem('galaxyBlasterHi', String(hi)); } catch (e) { /* 무시 */ }
-    }
+    saveHi();
     ovTitle.innerHTML = 'GAME<br>OVER';
     ovText.innerHTML = 'SCORE ' + String(score).padStart(6, '0') + '<br>HIGH &nbsp;' + String(hi).padStart(6, '0');
     startBtn.textContent = 'RESTART';
