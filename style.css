@@ -3,13 +3,14 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #05050f;
+  background: #000;
   color: #fff;
-  font-family: "Courier New", Courier, monospace;
+  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   overflow: hidden;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #app {
@@ -19,118 +20,79 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  gap: 6px;
+  padding: calc(4px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom));
 }
 
-#stage {
-  box-sizing: content-box;
-  position: relative;
-  width: 480px;
-  height: 640px;
-  font-size: calc(var(--u, 1) * 16px);
-  border: 3px solid #2f6bff;
-  box-shadow: 0 0 0 3px #05050f, 0 0 0 6px #ff3b3b, 0 0 24px 6px rgba(47, 107, 255, .45);
+#topbar {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 448px);
+}
+
+.small {
+  font: inherit;
+  font-size: 14px;
+  min-width: 88px;
+  min-height: 36px;
+  color: #fff;
   background: #000;
+  border: 2px solid #2040ff;
+  cursor: pointer;
 }
+.small:hover { border-color: #20e0ff; }
+.small:focus-visible { outline: 2px solid #ffe020; outline-offset: 2px; }
 
+/* 크기는 screen.js가 기기 화소의 정수배로 정한다 */
+#stage { flex: none; position: relative; }
 #game {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
   background: #000;
+  image-rendering: pixelated;
 }
 
-/* CRT 스캔라인 */
-#stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.16) 3px);
+#help { flex: none; margin: 0; font-size: 14px; line-height: 20px; color: #c0c0c0; }
+#help span { margin: 0 6px; white-space: nowrap; }
+
+/* PC의 넓은 창: 버튼과 안내를 옆으로 빼서 게임 화면을 한 배율이라도 더 키운다 */
+@media (min-width: 900px) {
+  body:not(.touch) #topbar { position: fixed; top: 12px; right: 12px; width: auto; gap: 8px; }
+  body:not(.touch) #help { position: fixed; left: 16px; bottom: 12px; }
+  body:not(.touch) #help span { display: block; }
 }
 
-#overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+/* 터치 버튼: 손가락으로 쓰는 기기에서만 보인다 (input.js도 첫 터치 때 body.touch를 붙인다) */
+#controls { display: none; }
+body.touch #controls {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.4em;
-  background: rgba(0, 0, 12, .8);
-  text-align: center;
-  padding: 1em;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(100%, 448px);
+  height: 104px;
 }
-#overlay.hidden { display: none; }
+body.touch #help { display: none; }
 
-#overlay h1 {
-  margin: 0;
-  font-size: 2.6em;
-  line-height: 1.25;
-  letter-spacing: .12em;
-  color: #ffe14a;
-  text-shadow: .08em .08em 0 #ff3b3b, .16em .16em 0 #7a0f0f;
-}
-
-#overlay p {
-  margin: 0;
-  font-size: .95em;
-  line-height: 1.8;
-  color: #4ee8ff;
-}
-
-.btn {
-  font: inherit;
-  font-size: 1.35em;
-  font-weight: bold;
-  letter-spacing: .15em;
-  padding: .6em 1.8em;
-  color: #fff;
-  background: #ff3b3b;
-  border: .14em solid #fff;
-  box-shadow: .2em .2em 0 #7a0f0f;
-  cursor: pointer;
-  animation: blink 1s steps(2, jump-none) infinite;
-}
-.btn:active { transform: translate(.15em, .15em); box-shadow: .05em .05em 0 #7a0f0f; }
-@keyframes blink { 50% { background: #ff7a3b; } }
-@media (prefers-reduced-motion: reduce) { .btn { animation: none; } }
-
-#controls {
-  display: flex;
-  gap: 10px;
-  width: min(100%, 480px);
-}
-
+#dpad { flex: 1.35; display: flex; gap: 6px; touch-action: none; }
 .pad {
   flex: 1;
-  height: 64px;
-  font: inherit;
-  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
   font-weight: bold;
-  color: #4ee8ff;
-  background: #14143a;
-  border: 3px solid #2f6bff;
-  border-radius: 6px;
-  box-shadow: 0 4px 0 #0b0b24;
+  color: #20e0ff;
+  background: #000;
+  border: 3px solid #2040ff;
   touch-action: none;
 }
-.pad.fire { flex: 1.5; color: #fff; background: #b31d1d; border-color: #ff7a7a; box-shadow: 0 4px 0 #5a0d0d; letter-spacing: .1em; }
-.pad.active, .pad:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b0b24; filter: brightness(1.35); }
+.pad.fire { color: #fff; background: #c01010; border-color: #fff; }
+.pad.active { color: #000; background: #ffe020; border-color: #ffe020; }
 
-#util { display: flex; gap: 8px; }
-.small {
-  font: inherit;
-  font-size: 13px;
-  font-weight: bold;
-  color: #9aa0c8;
-  background: transparent;
-  border: 2px solid #3a3f78;
-  padding: 6px 14px;
-  cursor: pointer;
+/* 아주 낮은 화면(가로로 눕힌 폰 등) */
+@media (max-height: 480px) {
+  body.touch #controls { height: 64px; }
 }
-.small:hover { color: #fff; border-color: #6a72d8; }
-.small:focus-visible, .btn:focus-visible, .pad:focus-visible { outline: 3px solid #ffe14a; outline-offset: 2px; }
