@@ -128,7 +128,7 @@
 
     function join(e) { e.state = 'join'; e.squad = e.leader = null; }
 
-    function launch(ready, beamOk) {
+    function launch(ready, beamOk, onDive) {
       const bosses = ready.filter(e => e.type === 'boss');
       const bossTurn = attacks.beam && bosses.length > 0 && launches++ % T.bossEvery === 0;
       let e = pick(ready), beamTurn = false;
@@ -140,6 +140,7 @@
       }
       const squad = {};
       startDive(e, squad);
+      onDive();
       if (e.type !== 'boss' || e.captive) return;
       const busy = enemies.some(o => o.captive || o.state === 'aim' || o.state === 'beam');
       if (beamTurn && beamOk && !busy) {
@@ -223,7 +224,7 @@
         return e.state === 'beam' ? clamp(Math.min(e.t, B.time - e.t) / B.grow, 0, 1) : 0;
       },
       join,
-      // target: { x, canDive(전투기가 살아 있는지), beamOk(납치해도 되는 상황인지), shoot(e) }
+      // target: { x, canDive(전투기가 살아 있는지), beamOk(납치해도 되는 상황인지), shoot(e), onDive(한 조가 급강하를 시작할 때) }
       update(dt, target) {
         sway += swayDir * T.sway.speed * dt;
         if (Math.abs(sway) >= T.sway.range) { sway = T.sway.range * swayDir; swayDir = -swayDir; }
@@ -278,7 +279,7 @@
         if (diveTimer <= 0 && squads() < cfg.maxDivers) {
           const ready = enemies.filter(e => e.state === 'form');
           if (ready.length) {
-            launch(ready, target.beamOk);
+            launch(ready, target.beamOk, target.onDive);
             diveTimer = enemies.length <= T.rush.count ? Math.min(T.rush.diveInterval, cfg.diveInterval) : cfg.diveInterval;
           }
         }

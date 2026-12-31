@@ -12,6 +12,7 @@
 
   const topbarEl = document.getElementById('topbar');
   const helpEl = document.getElementById('help');
+  const noticeEl = document.getElementById('saveNotice');
 
   // 어중간한 배율은 도트를 뭉개므로 실제 화소 기준 정수배만 쓴다
   function fitScale(dpr) {
@@ -32,7 +33,7 @@
     let scale = fitScale(dpr);
     if (body.classList.contains('side')) {
       const gutter = (appEl.clientWidth - W * scale / dpr) / 2;
-      if (gutter < Math.max(topbarEl.offsetWidth, helpEl.offsetWidth) + 24) { // 24: 창 끝과 게임 화면 사이 여백
+      if (gutter < Math.max(topbarEl.offsetWidth, helpEl.offsetWidth, noticeEl.offsetWidth) + 24) { // 24: 창 끝과 게임 화면 사이 여백
         body.classList.remove('side');
         scale = fitScale(dpr);
       }

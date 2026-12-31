@@ -10,14 +10,17 @@
   <div id="app">
     <div id="topbar">
       <button id="pauseBtn" class="small" type="button">일시정지</button>
-      <button id="soundBtn" class="small" type="button">소리 켜짐</button>
+      <button id="rankBtn" class="small" type="button">순위표</button>
+      <button id="soundBtn" class="small" type="button">소리 크게</button>
     </div>
+
+    <p id="saveNotice" hidden>이 브라우저는 저장이 막혀 있어, 창을 닫으면 기록이 남지 않습니다.</p>
 
     <div id="stage">
       <canvas id="game" width="224" height="288" role="img" aria-label="GALAXY BLASTER 게임 화면"></canvas>
     </div>
 
-    <p id="help"><span>← → 또는 A, D 이동</span> <span>스페이스바 발사</span> <span>P 일시정지</span> <span>Enter 시작</span></p>
+    <p id="help"><span>← → 또는 A, D 이동</span> <span>스페이스바 발사</span> <span>P 일시정지</span> <span>M 소리</span> <span>Enter 시작</span></p>
 
     <div id="controls">
       <div id="dpad">
@@ -25,6 +28,26 @@
         <div id="padRight" class="pad" role="button" aria-label="오른쪽 이동">▶</div>
       </div>
       <div id="padFire" class="pad fire" role="button" aria-label="발사">발사</div>
+    </div>
+  </div>
+
+  <div id="panel" hidden>
+    <div id="panelBox" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <h2 id="panelTitle">순위표</h2>
+      <table>
+        <thead><tr><th>순위</th><th>이름</th><th>점수</th><th>단계</th><th>날짜</th></tr></thead>
+        <tbody id="rankRows"></tbody>
+      </table>
+      <p id="panelNote"></p>
+      <div id="panelButtons">
+        <button id="resetBtn" class="small" type="button">기록 지우기</button>
+        <button id="panelClose" class="small" type="button">닫기</button>
+      </div>
+      <div id="resetAsk" hidden>
+        <p>내 기록을 모두 지울까요? 되돌릴 수 없습니다.</p>
+        <button id="resetYes" class="small danger" type="button">지우기</button>
+        <button id="resetNo" class="small" type="button">취소</button>
+      </div>
     </div>
   </div>
 
@@ -36,6 +59,7 @@
   <script src="js/music.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/record.js"></script>
+  <script src="js/panel.js"></script>
   <script src="js/input.js"></script>
   <script src="js/enemies.js"></script>
   <script src="js/game.js"></script>
