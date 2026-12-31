@@ -57,12 +57,11 @@ html, body {
 #help { flex: none; margin: 0; font-size: 14px; line-height: 20px; color: #c0c0c0; }
 #help span { margin: 0 6px; white-space: nowrap; }
 
-/* PC의 넓은 창: 버튼과 안내를 옆으로 빼서 게임 화면을 한 배율이라도 더 키운다 */
-@media (min-width: 900px) {
-  body:not(.touch) #topbar { position: fixed; top: 12px; right: 12px; width: auto; gap: 8px; }
-  body:not(.touch) #help { position: fixed; left: 16px; bottom: 12px; }
-  body:not(.touch) #help span { display: block; }
-}
+/* PC에서 양옆 여백이 넉넉할 때(screen.js가 body.side를 붙인다):
+   버튼과 안내를 옆으로 빼서 게임 화면을 한 배율이라도 더 키운다 */
+body.side #topbar { position: fixed; top: 12px; right: 12px; width: auto; flex-direction: column; gap: 8px; }
+body.side #help { position: fixed; left: 16px; bottom: 12px; }
+body.side #help span { display: block; margin: 0; }
 
 /* 터치 버튼: 손가락으로 쓰는 기기에서만 보인다 (input.js도 첫 터치 때 body.touch를 붙인다) */
 #controls { display: none; }

@@ -10,8 +10,11 @@
   const stageEl = document.getElementById('stage');
   const appEl = document.getElementById('app');
 
-  GB.resize = function () {
-    const dpr = window.devicePixelRatio || 1;
+  const topbarEl = document.getElementById('topbar');
+  const helpEl = document.getElementById('help');
+
+  // 어중간한 배율은 도트를 뭉개므로 실제 화소 기준 정수배만 쓴다
+  function fitScale(dpr) {
     const css = getComputedStyle(appEl);
     let availH = appEl.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
     const availW = appEl.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
@@ -19,8 +22,21 @@
       if (el === stageEl || getComputedStyle(el).position === 'fixed') continue;
       if (el.offsetHeight) availH -= el.offsetHeight + parseFloat(css.rowGap || 0);
     }
-    // 어중간한 배율은 도트를 뭉개므로 실제 화소 기준 정수배만 쓴다
-    const scale = Math.max(1, Math.floor(Math.min(availW * dpr / W, availH * dpr / H) + 1e-6));
+    return Math.max(1, Math.floor(Math.min(availW * dpr / W, availH * dpr / H) + 1e-6));
+  }
+
+  GB.resize = function () {
+    const dpr = window.devicePixelRatio || 1, body = document.body;
+    // PC: 버튼과 안내를 양옆에 두면 화면을 더 키울 수 있다. 게임 화면과 겹치지 않을 때만 그렇게 한다.
+    body.classList.toggle('side', !body.classList.contains('touch'));
+    let scale = fitScale(dpr);
+    if (body.classList.contains('side')) {
+      const gutter = (appEl.clientWidth - W * scale / dpr) / 2;
+      if (gutter < Math.max(topbarEl.offsetWidth, helpEl.offsetWidth) + 24) { // 24: 창 끝과 게임 화면 사이 여백
+        body.classList.remove('side');
+        scale = fitScale(dpr);
+      }
+    }
     stageEl.style.width = (W * scale / dpr) + 'px';
     stageEl.style.height = (H * scale / dpr) + 'px';
     // 시작 위치도 화소 경계에 맞춘다
