@@ -4,7 +4,7 @@
   const keys = { left: false, right: false, fire: false };
   const touch = { left: false, right: false, fire: false };
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire' };
-  const handlers = { start() {}, pause() {}, leave() {} };
+  const handlers = { start() {}, pause() {}, leave() {}, ranks() {} };
 
   const $ = id => document.getElementById(id);
   const dpad = $('dpad'), padLeft = $('padLeft'), padRight = $('padRight'), padFire = $('padFire');
@@ -17,12 +17,13 @@
   };
 
   window.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || GB.panel.isOpen()) return;
     const name = KEYMAP[e.code];
     if (name) { keys[name] = true; e.preventDefault(); }
     if (e.repeat) return;
     GB.sound.unlock();
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); handlers.start(); }
+    if (e.code === 'KeyM') changeVolume();
     if (e.code === 'KeyP' || e.code === 'Escape') handlers.pause();
   });
   window.addEventListener('keyup', e => {
@@ -66,14 +67,15 @@
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
   $('controls').addEventListener('contextmenu', e => e.preventDefault());
-  $('game').addEventListener('click', () => { GB.sound.unlock(); handlers.start(); });
+  $('game').addEventListener('click', () => { GB.sound.unlock(); handlers.start(true); }); // true: 화면을 누름
 
   $('pauseBtn').addEventListener('click', () => { $('pauseBtn').blur(); handlers.pause(); });
-  $('soundBtn').addEventListener('click', () => {
-    GB.sound.unlock();
-    $('soundBtn').textContent = GB.sound.toggle() ? '소리 켜짐' : '소리 꺼짐';
-    $('soundBtn').blur();
-  });
+  $('rankBtn').addEventListener('click', () => { leave(); handlers.ranks(); });
+
+  const showVolume = () => { $('soundBtn').textContent = ['소리 끔', '소리 작게', '소리 크게'][GB.sound.volume()]; };
+  function changeVolume() { GB.sound.nextVolume(); showVolume(); }
+  showVolume();
+  $('soundBtn').addEventListener('click', () => { GB.sound.unlock(); changeVolume(); $('soundBtn').blur(); });
 
   // 다른 탭이나 앱으로 넘어가면 눌린 상태를 풀고 멈춘다
   function leave() {

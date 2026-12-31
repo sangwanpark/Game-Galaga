@@ -6,36 +6,43 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const g = GB.game = {
-    state: 'title',   // title | play | over
+    state: 'title',   // title | coin(동전 투입) | play | over | entry(이니셜 입력) | ranks(순위표)
     paused: false,
     phase: 'intro',   // play 안에서: intro(단계 안내) | fight | clear | result(보너스 결과)
     timer: 0, clock: 0,
-    score: 0, hi: GB.record.load(), 
+    score: 0, hi: GB.record.best(),
     lives: 0,         // 조종 중인 전투기까지 센 수. 합체 중이면 2대가 들어 있다
     stage: 1, startStage: GB.stageFromUrl(), test: false, // test: 단계를 골라 시작한 판. 기록을 남기지 않는다
     shots: 0, hits: 0, extraIndex: 0,
     player: null, formation: null, bullets: [], enemyBullets: [], booms: [],
     capture: null,    // 끌려가는 전투기 { boss, x, y }. boss가 null이면 풀려나 내려오는 중
     rescue: null,     // 구출되어 내려오는 전투기 { x, y }
-    bonusHits: 0, notice: null
+    bonusHits: 0, notice: null,
+    rank: null,       // 방금 순위표에 넣은 기록
+    entry: null       // 이니셜 입력 { chars: 글자 번호 3개, at: 고르는 자리, dir, wait }
   };
 
   function start() {
     Object.assign(g, {
       state: 'play', paused: false, score: 0, lives: T.player.lives,
-      stage: g.startStage || 1, test: g.startStage > 0, hi: GB.record.load(),
+      stage: g.startStage || 1, test: g.startStage > 0, hi: GB.record.best(), rank: null,
       capture: null, rescue: null, notice: null,
       shots: 0, hits: 0, extraIndex: 0, bullets: [], enemyBullets: [], booms: [],
       player: { x: W / 2, y: PLAYER_Y, alive: true, dual: false, safe: 0, cooldown: 0, timer: 0 }
     });
-    beginStage();
-    GB.sound.restartMusic();
-    GB.sound.play('start');
+    beginStage(true);
+    GB.sound.cue('start');
+    GB.sound.cue('play');
   }
 
-  function beginStage() {
+  // 단계 안내 시간. 첫 단계는 시작 음악, 보너스 단계는 보너스 음악이 끝날 때까지다.
+  const START_TIME = 4.1, BONUS_TIME = 2.2;
+  function beginStage(first) {
+    const bonus = GB.isBonus(g.stage);
     g.phase = 'intro';
-    g.timer = 2;
+    g.timer = (first ? START_TIME : 0) + (bonus ? BONUS_TIME : first ? 0 : 2);
+    g.introTrack = first ? 'start' : bonus ? 'bonusStart' : 'play';
+    if (bonus) GB.sound.cue('bonusStart');
     g.formation = null;
     g.enemyBullets = [];
     g.bonusHits = 0;
@@ -44,16 +51,50 @@
   function gameOver() {
     g.state = 'over';
     g.timer = 0;
-    if (!g.test) GB.record.save(g.hi);
-    GB.sound.play('gameOver');
+    g.rank = g.test ? null : GB.record.add(g.score, g.stage);
+    warnBlocked();
+  }
+
+  // 저장이 막힌 브라우저에서는 기록이 남지 않는다고 알린다
+  function warnBlocked() {
+    const el = document.getElementById('saveNotice');
+    if (el.hidden === !GB.record.blocked()) return;
+    el.hidden = !GB.record.blocked();
+    GB.resize();
+  }
+
+  // ---------- 이니셜 입력 ----------
+  const CHARS = GB.record.CHARS;
+  function startEntry() {
+    g.state = 'entry';
+    g.entry = { chars: [...GB.record.last()].map(c => CHARS.indexOf(c)), at: 0, dir: 0, wait: 0 };
+    GB.sound.cue('ranking');
+  }
+
+  // 좌우로 글자를 고른다. 누르고 있으면 이어서 넘어간다.
+  function updateEntry(dt) {
+    const n = g.entry, dir = GB.input.dir();
+    n.wait -= dt;
+    if (dir && (dir !== n.dir || n.wait <= 0)) {
+      n.wait = dir !== n.dir ? .35 : .09;
+      n.chars[n.at] = (n.chars[n.at] + dir + CHARS.length) % CHARS.length;
+    }
+    n.dir = dir;
+  }
+
+  function confirmLetter() {
+    if (++g.entry.at < 3) return;
+    GB.record.rename(g.rank, g.entry.chars.map(i => CHARS[i]).join(''));
+    g.state = 'ranks';
+    g.timer = 0;
   }
 
   // 시험용: 시작할 단계를 고르고 시작 화면으로 돌아간다. 0이면 평소처럼 1단계부터.
   GB.selectStage = function (n) {
-    if (g.state === 'play' && !g.test) GB.record.save(g.hi);
+    if (g.state === 'play' && !g.test) GB.record.add(g.score, g.stage);
     setPaused(false);
     g.startStage = n;
-    g.hi = GB.record.load();
+    g.hi = GB.record.best();
     g.booms = [];
     g.state = 'title';
   };
@@ -64,13 +105,26 @@
     document.getElementById('pauseBtn').textContent = on ? '계속하기' : '일시정지';
   }
 
-  GB.input.on('start', () => {
-    if (g.state === 'title') start();
-    else if (g.state === 'over') { if (g.timer > 1) g.state = 'title'; } // 연사하던 손에 결과가 넘어가지 않게 1초 기다린다
+  function toTitle() { g.state = 'title'; g.hi = GB.record.best(); }
+
+  // tapped: 버튼이나 키가 아니라 게임 화면을 눌렀다
+  GB.input.on('start', tapped => {
+    if (g.state === 'title') { g.state = 'coin'; g.timer = .7; GB.sound.cue('coin'); }
+    else if (g.state === 'over') { if (g.timer > 1) { if (g.rank) startEntry(); else toTitle(); } } // 연사하던 손에 결과가 넘어가지 않게 1초 기다린다
+    else if (g.state === 'entry') { if (!tapped) confirmLetter(); } // 화면을 잘못 건드려 글자가 정해지지 않게 한다
+    else if (g.state === 'ranks') { if (g.timer > .5) toTitle(); }
     else if (g.paused) setPaused(false);
   });
   GB.input.on('pause', () => setPaused(!g.paused));
   GB.input.on('leave', () => setPaused(true));
+  GB.input.on('ranks', () => { setPaused(true); GB.panel.open(); });
+  GB.panel.onReset = () => {
+    // 이니셜을 넣던 기록도 함께 지워졌다
+    if (g.state === 'entry' || g.state === 'ranks') toTitle();
+    g.rank = null;
+    g.hi = g.state === 'play' && !g.test ? Math.max(g.score, GB.record.best()) : GB.record.best();
+    warnBlocked();
+  };
 
   // ---------- 규칙 ----------
   function boom(x, y, delay) { g.booms.push({ x, y, t: -(delay || 0) }); }
@@ -79,7 +133,7 @@
     g.score += n;
     if (!g.test && g.score > g.hi) g.hi = g.score;
     const next = T.player.extraLives[g.extraIndex];
-    if (next && g.score >= next) { g.extraIndex++; g.lives++; }
+    if (next && g.score >= next) { g.extraIndex++; g.lives++; GB.sound.play('extraLife'); }
   }
 
   function notice(s) { g.notice = { s, t: 2 }; }
@@ -92,7 +146,7 @@
   function hitPlayer(off) {
     const p = g.player, x = p.x + off;
     boom(x, p.y); boom(x - 7, p.y + 4, .1); boom(x + 7, p.y - 3, .2);
-    GB.sound.play('playerHit');
+    GB.sound.play('playerBoom');
     g.lives--;
     if (p.dual) { p.dual = false; p.x -= off; return; }
     p.alive = false;
@@ -132,7 +186,7 @@
     g.rescue = null;
     p.dual = true; p.x += side * 8;
     g.lives++;
-    GB.sound.play('clear');
+    GB.sound.play('merge');
     notice('DOUBLE FIGHTER');
   }
 
@@ -156,7 +210,6 @@
     const lean = clamp((g.player.x - e.x) / Math.max(40, PLAYER_Y - e.y), -.35, .35);
     const n = Math.hypot(lean, 1);
     g.enemyBullets.push({ x: e.x, y: e.y + 7, vx: cfg.bulletSpeed * lean / n, vy: cfg.bulletSpeed / n, dead: false });
-    GB.sound.play('enemyShoot');
   }
 
   function updatePlayer(dt) {
@@ -196,14 +249,14 @@
           b.dead = true;
           e.captive = false;
           boom(e.x, captiveY(e));
-          GB.sound.play('playerHit');
+          GB.sound.play('playerBoom');
           break;
         }
         if (e.dead || e.state === 'wait' || Math.abs(b.x - e.x) >= 8 || Math.abs(b.y - e.y) >= 7) continue;
         b.dead = true;
         g.hits++;
-        GB.sound.play('enemyHit');
-        if (--e.hp <= 0) killEnemy(e);
+        GB.sound.play(--e.hp > 0 ? 'bossHit' : e.type + 'Kill');
+        if (e.hp <= 0) killEnemy(e);
         break;
       }
     }
@@ -224,7 +277,6 @@
       boss.state = 'pull';
       p.alive = false;
       g.capture = { boss, x: p.x, y: p.y };
-      GB.sound.play('playerHit');
     }
   }
 
@@ -236,7 +288,9 @@
     GB.stars.update(dt);
     for (const b of g.booms) b.t += dt;
     g.booms = g.booms.filter(b => b.t < .32);
-    if (g.state === 'over') { g.timer += dt; return; }
+    if (g.state === 'over' || g.state === 'ranks') { g.timer += dt; return; }
+    if (g.state === 'entry') { updateEntry(dt); return; }
+    if (g.state === 'coin') { g.timer -= dt; if (g.timer <= 0) start(); return; }
     if (g.state !== 'play') return;
 
     updatePlayer(dt);
@@ -245,7 +299,7 @@
     if (g.notice && (g.notice.t -= dt) <= 0) g.notice = null;
     const p = g.player;
 
-    if (g.formation) g.formation.update(dt, { x: p.x, canDive: p.alive, beamOk: beamOk(), shoot: enemyShoot });
+    if (g.formation) g.formation.update(dt, { x: p.x, canDive: p.alive, beamOk: beamOk(), shoot: enemyShoot, onDive: () => GB.sound.play('dive') });
     for (const b of g.bullets) { b.y -= T.player.bulletSpeed * dt; if (b.y < 14) b.dead = true; }
     for (const b of g.enemyBullets) {
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -258,6 +312,7 @@
 
     if (g.phase === 'intro') {
       g.timer -= dt;
+      if (g.introTrack === 'start' && GB.isBonus(g.stage) && g.timer <= BONUS_TIME) g.introTrack = 'bonusStart';
       if (g.timer <= 0) { g.phase = 'fight'; g.formation = GB.isBonus(g.stage) ? GB.createBonus(g.stage) : GB.createFormation(g.stage); }
     } else if (g.phase === 'fight') {
       // 구출한 전투기가 붙을 때까지 기다린 뒤 넘어간다
@@ -266,7 +321,7 @@
       g.timer = g.formation.bonus ? T.bonus.resultTime : 1;
       if (g.bonusHits === BONUS_COUNT) addScore(T.bonus.perfect);
       g.enemyBullets = [];
-      GB.sound.play('clear');
+      if (g.formation.bonus) GB.sound.cue('bonusResult');
     } else {
       g.timer -= dt;
       if (g.timer <= 0) { g.stage++; beginStage(); }
@@ -354,7 +409,8 @@
     text('WAIT', 120, 120, C.c, 'right');
     text('FLY', 176, 120, C.c, 'right');
     if (g.startStage) text('TEST STAGE ' + g.startStage, W / 2, 204, C.y, 'center');
-    if (blink(.5)) text(GB.input.isTouch() ? 'TAP TO START' : 'PRESS ENTER', W / 2, 220, C.w, 'center');
+    if (g.state === 'coin') text('CREDIT 1', W / 2, 220, C.y, 'center');
+    else if (blink(.5)) text(GB.input.isTouch() ? 'TAP TO START' : 'PRESS ENTER', W / 2, 220, C.w, 'center');
   }
 
   function drawOver() {
@@ -368,11 +424,51 @@
     if (g.timer > 1 && blink(.5)) text(GB.input.isTouch() ? 'TAP' : 'PRESS ENTER', W / 2, 224, C.y, 'center');
   }
 
+  const RANKS = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH', '9TH', '10TH'];
+
+  function drawEntry() {
+    const n = g.entry;
+    text('ENTER YOUR INITIALS', W / 2, 56, C.r, 'center');
+    text(RANKS[GB.record.list().indexOf(g.rank)] || '', 40, 80, C.c);
+    text(g.rank.score, 184, 80, C.w, 'right');
+    n.chars.forEach((c, i) => {
+      const x = W / 2 - 40 + i * 32;
+      ctx.save();
+      ctx.translate(x, 112); ctx.scale(2, 2);
+      if (i !== n.at || blink(.2)) GB.text(ctx, CHARS[c], 0, 0, i < n.at ? C.w : C.y);
+      ctx.restore();
+      ctx.fillStyle = i === n.at ? C.y : C.b;
+      ctx.fillRect(x, 130, 14, 2);
+    });
+    // 앞뒤 글자를 보여 주어 어느 쪽으로 가야 하는지 알 수 있게 한다
+    for (let k = -5; k <= 5; k++) {
+      text(CHARS[(n.chars[Math.min(n.at, 2)] + k + CHARS.length) % CHARS.length], W / 2 - 4 + k * 16, 160, k ? C.b : C.y);
+    }
+    text('LEFT RIGHT  SELECT', W / 2, 192, C.c, 'center');
+    text('FIRE  OK', W / 2, 208, C.c, 'center');
+  }
+
+  function drawRanks() {
+    text('TOP 10', W / 2, 40, C.r, 'center');
+    [['NAME', 48, ''], ['SCORE', 136, 'right'], ['STG', 168, 'right'], ['DATE', 220, 'right']].forEach(([s, x, a]) => text(s, x, 60, C.c, a));
+    GB.record.list().forEach((e, i) => {
+      const y = 78 + i * 16, c = e === g.rank ? (blink(.2) ? C.y : C.r) : C.w;
+      text(RANKS[i], 8, y, c);
+      text(e.name, 48, y, c);
+      text(e.score, 136, y, c, 'right');
+      text(e.stage || '', 168, y, c, 'right');
+      text(e.date.slice(5).replace('-', '.'), 220, y, c, 'right');
+    });
+    if (g.timer > .5 && blink(.5)) text(GB.input.isTouch() ? 'TAP' : 'PRESS ENTER', W / 2, 252, C.y, 'center');
+  }
+
   function draw() {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     GB.stars.draw();
-    if (g.state === 'title') drawTitle();
+    if (g.state === 'title' || g.state === 'coin') drawTitle();
+    else if (g.state === 'entry') drawEntry();
+    else if (g.state === 'ranks') drawRanks();
     else if (g.state === 'over') drawOver();
     else drawPlay();
     for (const b of g.booms) if (b.t >= 0) GB.sprite(S.boom[Math.min(3, Math.floor(b.t / .08))], b.x, b.y);
@@ -383,6 +479,15 @@
     }
   }
 
+  // 지금 나야 할 곡
+  function track() {
+    if (g.state === 'coin') return 'coin';
+    if (g.state === 'entry') return 'ranking';
+    if (g.state !== 'play' || g.paused) return null;
+    if (g.phase === 'intro') return g.introTrack;
+    return g.phase === 'result' ? 'bonusResult' : 'play';
+  }
+
   // ---------- 반복 실행 ----------
   // 화면 주사율과 상관없이 1/120초씩 나눠 계산하므로 60Hz와 120Hz에서 속도가 같다
   const STEP = 1 / 120;
@@ -391,12 +496,13 @@
     rest += clamp((now - last) / 1000, 0, .1);
     last = now;
     while (rest >= STEP - 1e-9) { rest -= STEP; if (!g.paused) step(STEP); }
-    // 시작 소리와 단계를 깬 소리가 나는 동안에는 배경음악을 쉰다
-    GB.sound.music(g.state === 'play' && !g.paused && g.phase !== 'clear' && g.phase !== 'result' &&
-      !(g.phase === 'intro' && g.timer > 1.6));
+    GB.sound.music(track());
+    GB.sound.hold('beam', g.state === 'play' && !g.paused && !!g.formation &&
+      g.formation.enemies.some(e => e.state === 'beam' || e.state === 'pull'));
     draw();
     requestAnimationFrame(frame);
   }
   GB.resize();
+  warnBlocked();
   requestAnimationFrame(frame);
 })();
