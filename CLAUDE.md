@@ -42,14 +42,17 @@ python3 -m http.server 8000    # http://localhost:8000
 | `js/music.js`, `js/sound.js` | 배경음악 악보, 소리 재생(동시 3음 제한, 배경음악이 먼저 양보) |
 | `js/record.js` | 최고 점수 저장 |
 | `js/input.js` | 키보드, 터치 버튼, 탭 전환 감지 |
-| `js/enemies.js` | 편대 배치, 입장 경로 4종, 급강하 |
+| `js/enemies.js` | 편대 배치, 입장 경로 4종, 급강하, 납치 광선, 보너스 단계의 적 |
 | `js/game.js` | 게임 상태, 충돌, 점수, 그리기, 반복 실행 |
 
 알아둘 점:
 
 - **단위:** 도트, 초, 도트/초. PRD의 속도를 그대로 쓴다. 계산은 1/120초씩 고정해서 나누므로 60Hz와 120Hz의 결과가 같다.
-- **게임 상태:** `GB.game.state`는 `title`, `play`, `over`. `play` 안의 `phase`는 `intro`, `fight`, `clear`.
-- **적 상태:** `wait` → `enter`(곡선 입장) → `join`(자리로) → `form`(대기) → `dive`(급강하) → `join`. `form`이 아니면 높은 점수를 준다.
+- **게임 상태:** `GB.game.state`는 `title`, `play`, `over`. `play` 안의 `phase`는 `intro`, `fight`, `clear`(보너스 단계는 `result`).
+- **적 상태:** `wait` → `enter`(곡선 입장) → `join`(자리로) → `form`(대기) → `dive`(급강하) → `join`. `form`이 아니면 높은 점수를 준다. 대장의 납치는 `aim` → `beam` → `pull` → `join`, 12단계부터는 `dive` 뒤에 `back`(아래에서 되돌아옴)이 낄 수 있다.
+- **전투기 수:** `lives`는 조종 중인 전투기까지 센 수다. 합체 중이면 2대가 들어 있다. 끌려가는 전투기는 `GB.game.capture`, 구출되어 내려오는 전투기는 `GB.game.rescue`에 있다.
+- **새 공격:** 처음 나오는 단계는 `js/stages.js`의 `GB.ATTACKS`에서 정한다. 동시 급강하 제한은 마릿수가 아니라 조(`squad`) 단위다.
+- **시험용 단계 선택:** `index.html?stage=8`로 열면 8단계부터 시작하고 점수를 저장하지 않는다. 코드에서는 `GB.selectStage(8)`.
 - **v1 코드:** `backup/v1/`에 있다.
 
 ## 변경 후 확인

@@ -63,6 +63,7 @@
   const frames = list => list.map(f => make(mirror(f)));
   GB.SPRITES = {
     player: make(mirror(PLAYER)),
+    captive: make(mirror(PLAYER), { w: 'r', r: 'w' }), // 끌려간 전투기
     grunt: frames(GRUNT),
     elite: frames(ELITE),
     boss: frames(BOSS),
