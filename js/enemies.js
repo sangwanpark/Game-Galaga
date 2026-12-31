@@ -150,7 +150,7 @@
           const ready = enemies.filter(e => e.state === 'form');
           if (ready.length) {
             startDive(ready[Math.floor(Math.random() * ready.length)]);
-            diveTimer = cfg.diveInterval;
+            diveTimer = enemies.length <= T.rush.count ? T.rush.diveInterval : cfg.diveInterval;
           }
         }
       },

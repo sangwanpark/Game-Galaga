@@ -14,18 +14,21 @@ GB.TUNING = {
   },
   // form: 대기 중 점수, fly: 입장·급강하 중 점수, shots: 급강하 한 번에 쏘는 총알
   enemy: {
-    grunt: { hp: 1, form: 50, fly: 100, shots: 1 },
+    grunt: { hp: 1, form: 50, fly: 100, shots: 2 },
     elite: { hp: 1, form: 80, fly: 160, shots: 3 },
-    boss: { hp: 2, form: 150, fly: 400, shots: 1 }
+    boss: { hp: 2, form: 150, fly: 400, shots: 2 }
   },
   enter: { speed: 135, spacing: 0.15, groupGap: 2.3 },
-  diveSpeed: 70,
+  diveSpeed: 95,
+  // 적이 얼마 남지 않으면 쉬지 않고 내려온다
+  rush: { count: 6, diveInterval: 0.8 },
   sway: { speed: 16, range: 18 }
 };
 
-// PRD 난이도 표. 1차 범위에서는 모든 단계가 1~2단계 수치를 쓴다. 나머지 구간은 2차에서 더한다.
+// 난이도 표. 직접 플레이한 의견에 따라 1~2단계를 PRD 첫 시안(80, 3발, 3.5초, 1조)보다 어렵게 올렸다.
+// 1차 범위에서는 모든 단계가 1~2단계 수치를 쓴다. 나머지 구간은 2차에서 더한다.
 GB.STAGES = [
-  { from: 1, bulletSpeed: 80, maxBullets: 3, diveInterval: 3.5, maxDivers: 1 }
+  { from: 1, bulletSpeed: 100, maxBullets: 5, diveInterval: 1.8, maxDivers: 2 }
 ];
 
 GB.stageConfig = function (stage) {
