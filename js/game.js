@@ -22,6 +22,7 @@
       player: { x: W / 2, y: PLAYER_Y, alive: true, safe: 0, cooldown: 0, timer: 0 }
     });
     beginStage();
+    GB.sound.restartMusic();
     GB.sound.play('start');
   }
 
@@ -254,6 +255,9 @@
     rest += clamp((now - last) / 1000, 0, .1);
     last = now;
     while (rest >= STEP - 1e-9) { rest -= STEP; if (!g.paused) step(STEP); }
+    // 시작 소리와 단계를 깬 소리가 나는 동안에는 배경음악을 쉰다
+    GB.sound.music(g.state === 'play' && !g.paused && g.phase !== 'clear' &&
+      !(g.phase === 'intro' && g.timer > 1.6));
     draw();
     requestAnimationFrame(frame);
   }

@@ -39,7 +39,8 @@ python3 -m http.server 8000    # http://localhost:8000
 | `js/stages.js` | 난이도 표와 속도, 점수 등 조정용 수치. 난이도는 여기만 고친다 |
 | `js/font.js`, `js/sprites.js` | 8×8 도트 글꼴, 16×16 도트 그림과 색 |
 | `js/screen.js` | 224×288 캔버스, 기기 화소 기준 정수배 확대, 별 |
-| `js/sound.js`, `js/record.js` | 효과음, 최고 점수 저장 |
+| `js/music.js`, `js/sound.js` | 배경음악 악보, 소리 재생(동시 3음 제한, 배경음악이 먼저 양보) |
+| `js/record.js` | 최고 점수 저장 |
 | `js/input.js` | 키보드, 터치 버튼, 탭 전환 감지 |
 | `js/enemies.js` | 편대 배치, 입장 경로 4종, 급강하 |
 | `js/game.js` | 게임 상태, 충돌, 점수, 그리기, 반복 실행 |
