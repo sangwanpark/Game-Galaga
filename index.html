@@ -8,26 +8,35 @@
 </head>
 <body>
   <div id="app">
-    <div id="stage">
-      <canvas id="game" width="480" height="640"></canvas>
-      <div id="overlay">
-        <h1 id="ovTitle">GALAXY<br>BLASTER</h1>
-        <p id="ovText">◀ ▶ : 이동 &nbsp; SPACE : 발사<br>모바일은 아래 버튼을 사용하세요</p>
-        <button id="startBtn" class="btn" type="button">START</button>
-      </div>
+    <div id="topbar">
+      <button id="pauseBtn" class="small" type="button">일시정지</button>
+      <button id="soundBtn" class="small" type="button">소리 켜짐</button>
     </div>
+
+    <div id="stage">
+      <canvas id="game" width="224" height="288" role="img" aria-label="GALAXY BLASTER 게임 화면"></canvas>
+    </div>
+
+    <p id="help"><span>← → 또는 A, D 이동</span> <span>스페이스바 발사</span> <span>P 일시정지</span> <span>Enter 시작</span></p>
 
     <div id="controls">
-      <button id="btnLeft" class="pad" type="button" aria-label="왼쪽 이동">◀</button>
-      <button id="btnFire" class="pad fire" type="button" aria-label="발사">FIRE</button>
-      <button id="btnRight" class="pad" type="button" aria-label="오른쪽 이동">▶</button>
-    </div>
-
-    <div id="util">
-      <button id="restartBtn" class="small" type="button">RESTART</button>
-      <button id="muteBtn" class="small" type="button">SOUND ON</button>
+      <div id="dpad">
+        <div id="padLeft" class="pad" role="button" aria-label="왼쪽 이동">◀</div>
+        <div id="padRight" class="pad" role="button" aria-label="오른쪽 이동">▶</div>
+      </div>
+      <div id="padFire" class="pad fire" role="button" aria-label="발사">발사</div>
     </div>
   </div>
-  <script src="game.js"></script>
+
+  <!-- 더블클릭 실행(file://)을 위해 모듈이 아닌 일반 스크립트를 의존 순서대로 불러온다 -->
+  <script src="js/stages.js"></script>
+  <script src="js/font.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/screen.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/record.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/game.js"></script>
 </body>
 </html>
